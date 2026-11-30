@@ -388,19 +388,26 @@ export function createRenderer(canvas) {
       ctx.fill();
       circle(ctx, cx, cy, 19, '#ffd23f');
     } else {
-      // Whirlwind: three spinning arcs.
+      // Whirlwind: big spinning arcs with a glow, so it reads at a glance even small.
+      const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, 52);
+      g.addColorStop(0, 'rgba(232, 251, 255, 0.55)');
+      g.addColorStop(1, 'rgba(47, 212, 232, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 52, 0, Math.PI * 2);
+      ctx.fill();
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(time * 9 * Math.sign(p.vx));
       for (let i = 0; i < 3; i += 1) {
         ctx.strokeStyle = i === 0 ? '#e8fbff' : '#2fd4e8';
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 8;
         ctx.beginPath();
-        ctx.arc(0, 0, 12 + i * 8, (i * Math.PI * 2) / 3, (i * Math.PI * 2) / 3 + Math.PI * 0.9);
+        ctx.arc(0, 0, 20 + i * 13, (i * Math.PI * 2) / 3, (i * Math.PI * 2) / 3 + Math.PI * 1.1);
         ctx.stroke();
       }
       ctx.restore();
-      circle(ctx, cx, cy, 6, '#e8fbff');
+      circle(ctx, cx, cy, 10, '#e8fbff');
     }
   }
 
@@ -431,56 +438,56 @@ export function createRenderer(canvas) {
     const ctx = context;
     const frac = Math.max(0, fighter.health / MAX_HEALTH);
     ctx.fillStyle = 'rgba(10, 6, 20, 0.8)';
-    ctx.fillRect(x - 3, y - 3, width + 6, 26);
+    ctx.fillRect(x - 3, y - 3, width + 6, 32);
     const barX = rightAligned ? x + width * (1 - frac) : x;
     const grad = ctx.createLinearGradient(x, 0, x + width, 0);
     grad.addColorStop(0, fighter.spec.dark);
     grad.addColorStop(0.5, fighter.spec.primary);
     grad.addColorStop(1, fighter.spec.secondary);
     ctx.fillStyle = grad;
-    ctx.fillRect(barX, y, width * frac, 20);
+    ctx.fillRect(barX, y, width * frac, 26);
     ctx.strokeStyle = fighter.spec.accent;
     ctx.lineWidth = 2;
-    ctx.strokeRect(x - 3, y - 3, width + 6, 26);
+    ctx.strokeRect(x - 3, y - 3, width + 6, 32);
     // Low-health pulse.
     if (frac < 0.25) {
       ctx.globalAlpha = 0.35 + 0.35 * Math.sin(Date.now() / 150);
       ctx.fillStyle = '#ff3b30';
-      ctx.fillRect(barX, y, width * frac, 20);
+      ctx.fillRect(barX, y, width * frac, 26);
       ctx.globalAlpha = 1;
     }
     // Name and round pips.
-    text(fighter.name, rightAligned ? x + width : x, y + 44, 22, PALETTE.text, rightAligned ? 'right' : 'left', '700');
+    text(fighter.name, rightAligned ? x + width : x, y + 50, 24, PALETTE.text, rightAligned ? 'right' : 'left', '700');
     for (let i = 0; i < 2; i += 1) {
       const px = rightAligned ? x + width - 14 - i * 26 : x + 14 + i * 26;
-      circle(ctx, px, y + 58, 8, i < fighter.wins ? fighter.spec.accent : 'rgba(255,255,255,0.18)');
+      circle(ctx, px, y + 66, 9, i < fighter.wins ? fighter.spec.accent : 'rgba(255,255,255,0.18)');
     }
   }
 
   function drawHud(state, time) {
     const [ember, gale] = state.fighters;
-    drawHealthBar(ember, 40, 26, 480, false);
-    drawHealthBar(gale, 760, 26, 480, true);
+    drawHealthBar(ember, 40, 26, 520, false);
+    drawHealthBar(gale, 720, 26, 520, true);
     // Meter bars under the health bars.
-    for (const [fighter, x] of [[ember, 40], [gale, 760]]) {
+    for (const [fighter, x] of [[ember, 40], [gale, 720]]) {
       const frac = fighter.meter / MAX_METER;
       context.fillStyle = 'rgba(10, 6, 20, 0.8)';
-      context.fillRect(x, 92, 240, 10);
+      context.fillRect(x, 100, 300, 14);
       context.fillStyle = frac >= 1 ? fighter.spec.accent : fighter.spec.glow;
-      context.fillRect(x, 92, 240 * frac, 10);
+      context.fillRect(x, 100, 300 * frac, 14);
       if (frac >= SPECIAL_COST / MAX_METER) {
-        text(fighter.kind === 'ember' ? 'FIREBALL READY [H]' : 'WHIRLWIND READY [;]', x, 122, 15, fighter.spec.accent, 'left', '700');
+        text(fighter.kind === 'ember' ? 'FIREBALL READY [H]' : 'WHIRLWIND READY [;]', x, 132, 16, fighter.spec.accent, 'left', '700');
       }
     }
     // Round timer.
-    circle(context, FIELD.width / 2, 40, 30, 'rgba(10, 6, 20, 0.85)');
+    circle(context, FIELD.width / 2, 42, 34, 'rgba(10, 6, 20, 0.85)');
     context.strokeStyle = PALETTE.panelBorder;
     context.lineWidth = 3;
     context.beginPath();
-    context.arc(FIELD.width / 2, 40, 30, 0, Math.PI * 2);
+    context.arc(FIELD.width / 2, 42, 34, 0, Math.PI * 2);
     context.stroke();
-    text(String(Math.ceil(state.timer)), FIELD.width / 2, 50, 30, PALETTE.text, 'center', '800');
-    text(`ROUND ${state.round}`, FIELD.width / 2, 92, 16, PALETTE.muted, 'center', '700');
+    text(String(Math.ceil(state.timer)), FIELD.width / 2, 53, 34, PALETTE.text, 'center', '800');
+    text(`ROUND ${state.round}`, FIELD.width / 2, 100, 17, PALETTE.muted, 'center', '700');
   }
 
   function drawBanner(state, screen) {

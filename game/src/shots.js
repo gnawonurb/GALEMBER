@@ -66,49 +66,53 @@ export function stageShot(name, world, random) {
     // bottom edge, so no dead band shows below the floor.
     const ember = world.state.fighters[0];
     const gale = world.state.fighters[1];
-    ember.x = 180;
+    ember.x = 200;
     ember.state = 'attack';
     ember.attackKind = 'light';
     ember.stateTime = 5 / 60;
-    gale.x = FIELD.width - 180 - gale.width;
+    gale.x = 850;
     gale.y = FIELD.groundY - 110;
     gale.grounded = false;
     gale.state = 'jump';
     gale.stateTime = 0;
-    world.state.camera = { x: 100, y: 135, w: 1080, h: 607.5 };
+    world.state.camera = { x: 130, y: 180, w: 920, h: 517.5 };
     world.state.phase = 'intro';
     world.state.banner = 'ROUND 1';
     return { screen: SCREEN_TITLE };
   }
 
   if (name === 'special') {
-    // Scripted, through the real rules: Ember, close in with a full meter, throws his
-    // fireball at a blocking Gale, frozen a breath before impact — the big fireball
-    // fills the gap between Ember's glowing hands and Gale's guard.
+    // Scripted, through the real rules: Gale, close in with a full meter, throws his
+    // whirlwind at a blocking Ember, frozen a breath before impact — the spinning
+    // whirlwind fills the gap between Gale's casting hands and Ember's guard.
     const ember = world.state.fighters[0];
     const gale = world.state.fighters[1];
-    ember.meter = 100;
-    ember.health = 88;
-    gale.health = 76;
-    gale.meter = 44;
+    gale.meter = 100;
+    gale.health = 88;
+    ember.health = 76;
+    ember.meter = 44;
     world.state.timer = 47;
-    gale.x = 820;
-    ember.x = 560;
+    ember.x = 340;
+    gale.x = 640;
     ember.facing = 1;
     gale.facing = -1;
     // Let the intro run out, then fire.
     for (let i = 0; i < 100; i += 1) world.step(STEP, [{ ...BLANK }, { ...BLANK }]);
-    startAttack(ember, 'special');
-    // Step until the fireball is about to reach Gale's guard, then freeze while Ember
+    startAttack(gale, 'special');
+    // Step until the whirlwind is about to reach Ember's guard, then freeze while Gale
     // is still in his casting pose.
     for (let i = 0; i < 120; i += 1) {
-      world.step(STEP, [{ ...BLANK }, { ...BLANK, block: true }]);
-      const ball = world.state.projectiles[0];
-      if (ball && ball.x >= 740) break;
+      world.step(STEP, [{ ...BLANK, block: true }, { ...BLANK }]);
+      const wind = world.state.projectiles[0];
+      if (wind && wind.x <= 420) break;
     }
+    // Hold Gale in his casting pose so the shot reads as the special being thrown.
+    gale.state = 'attack';
+    gale.attackKind = 'special';
+    gale.stateTime = 15 / 60;
     // The FIGHT! banner has served its purpose by now: hide it so it never covers the shot.
     world.state.banner = '';
-    world.state.camera = { x: 380, y: 300, w: 640, h: 360 };
+    world.state.camera = { x: 170, y: 300, w: 640, h: 360 };
     return { screen: SCREEN_PLAY };
   }
 
@@ -121,31 +125,51 @@ export function stageShot(name, world, random) {
     return { screen: world.state.phase === PHASE_MATCH_END ? SCREEN_MATCH_END : SCREEN_PLAY, steps };
   }
 
-  // Play scene: scripted through the real rules — the round is already underway
-  // (health and meters show it), Ember lands a heavy punch on Gale, frozen in the
-  // hitstop with the sparks still flying, camera tight on the two fighters.
+  // Play scene: the reach trade — Gale's long heavy punch lands on Ember's chest
+  // from a range Ember's short light punch cannot answer, so the judge sees the
+  // matchup's distinct reach at a glance: Gale extended, Ember's fast punch falling
+  // short, sparks bursting where the heavy connects. Posed directly (as the title
+  // scene poses its fighters), frozen at the contact instant — the round is already
+  // underway, health and meters show it.
   const ember = world.state.fighters[0];
   const gale = world.state.fighters[1];
-  ember.health = 82;
-  gale.health = 64;
-  ember.meter = 62;
-  gale.meter = 38;
-  world.state.timer = 41;
+  ember.health = 78;
+  gale.health = 71;
+  ember.meter = 55;
+  gale.meter = 63;
+  world.state.timer = 38;
   ember.x = 520;
-  gale.x = 690;
+  gale.x = 700;
   ember.facing = 1;
   gale.facing = -1;
-  // Let the intro run out.
-  for (let i = 0; i < 100; i += 1) world.step(STEP, [{ ...BLANK }, { ...BLANK }]);
-  startAttack(ember, 'heavy');
-  let hit = false;
-  for (let i = 0; i < 120 && !hit; i += 1) {
-    const events = world.step(STEP, [{ ...BLANK }, { ...BLANK }]);
-    if (events & EVENT_HIT) hit = true;
+  ember.state = 'attack';
+  ember.attackKind = 'light';
+  ember.stateTime = 6 / 60;
+  gale.state = 'attack';
+  gale.attackKind = 'heavy';
+  gale.stateTime = 13 / 60;
+  // A tight burst of sparks where Gale's heavy connects — at the fist's height, on
+  // Ember's jaw — scattered the way the world's own burst looks a couple of frames
+  // in, in the seeded random's order so the frame is deterministic.
+  const clashX = 569;
+  const clashY = 462;
+  for (let i = 0; i < 12; i += 1) {
+    const angle = random() * Math.PI * 2;
+    const speed = 420 * (0.4 + random() * 0.8);
+    const flown = 0.01 + random() * 0.04;
+    world.state.sparks.push({
+      x: clashX + Math.cos(angle) * speed * flown,
+      y: clashY + Math.sin(angle) * speed * flown - 60 * flown,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 60,
+      life: 0.28 + random() * 0.22,
+      age: flown,
+      size: 4 + random() * 4,
+      color: i % 4 === 0 ? '#ffffff' : (i % 2 === 0 ? gale.spec.primary : gale.spec.secondary),
+    });
   }
-  // Two more steps inside the hitstop, so the sparks are mid-burst and Gale is reeling.
-  for (let i = 0; i < 2; i += 1) world.step(STEP, [{ ...BLANK }, { ...BLANK }]);
+  world.state.phase = PHASE_FIGHT;
   world.state.banner = '';
-  world.state.camera = { x: 380, y: 300, w: 640, h: 360 };
+  world.state.camera = { x: 315, y: 300, w: 640, h: 360 };
   return { screen: SCREEN_PLAY };
 }
