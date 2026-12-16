@@ -347,21 +347,8 @@ export function createRenderer(canvas) {
     }
   }
 
-  /** The world (sky, floor, fighters, projectiles, sparks) through the shot camera when a
-   * scene sets one; the HUD, banner and panels always stay full-frame. A camera is a 16:9
-   * world rect that fills the frame, so the fighters read at twice the size. */
   function applyViewTransform() {
     context.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
-  }
-
-  function applyWorldTransform(state) {
-    const cam = state.camera;
-    if (!cam) {
-      applyViewTransform();
-      return;
-    }
-    const s = view.scale * (FIELD.width / cam.w);
-    context.setTransform(s, 0, 0, s, view.x - cam.x * s, view.y - cam.y * s);
   }
 
   function drawProjectile(p, time) {
@@ -532,9 +519,9 @@ export function createRenderer(canvas) {
   }
 
   function drawTitle(state, time) {
-    // Title over the live stage: the world (sky, floor, fighters) goes through the shot
-    // camera when one is set, then the text is drawn full-frame over it.
-    applyWorldTransform(state);
+    // Title over the live stage: the world (sky, floor, fighters) first,
+    // then the text drawn full-frame over it.
+    applyViewTransform();
     drawSky();
     drawFloor();
     context.fillStyle = 'rgba(16, 8, 30, 0.5)';
@@ -553,9 +540,7 @@ export function createRenderer(canvas) {
     context.globalAlpha = 1;
   }
 
-  /** Paint one frame: the field, then the HUD or a panel for the screen the game is on.
-   * The world goes through the shot camera when a scene sets one; the HUD, banner and
-   * panels are always drawn full-frame. */
+  /** Paint one frame: the field, then the HUD or a panel for the screen the game is on. */
   function draw(state, screen, time) {
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.fillStyle = PALETTE.backdrop;
@@ -565,7 +550,7 @@ export function createRenderer(canvas) {
       drawTitle(state, time);
       return;
     }
-    applyWorldTransform(state);
+    applyViewTransform();
     drawSky();
     drawFloor();
     for (const p of state.projectiles) drawProjectile(p, time);

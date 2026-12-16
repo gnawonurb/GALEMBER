@@ -2,21 +2,18 @@
 // (several in a slow frame, none in a fast one), and the renderer paints what is there. The game
 // moves between four screens: title, play, paused and match end.
 //
-// ?seed=N fixes the screenshot scenes. ?shot=start|play|special|end (with &seed=N) stages that
-// scene instead of running the loop, paints it twice and sets window.__shotReady for a screenshot.
+// ?seed=N fixes the random pattern.
 import { STEP } from './config.js';
 import { createRandom } from './random.js';
 import { createWorld, EVENT_BLOCK, EVENT_HIT, EVENT_KO, EVENT_MATCH_END, EVENT_ROUND_END, EVENT_SPECIAL } from './world.js';
 import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createRenderer, SCREEN_MATCH_END, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
-import { stageShot } from './shots.js';
 
 /** The longest frame the loop catches up on; a longer stall (a hidden tab) is dropped, not replayed. */
 const MAX_FRAME = 0.25;
 
 const params = new URLSearchParams(window.location.search);
-const shot = params.get('shot');
 const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
 const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() * 4294967296);
 
@@ -26,19 +23,7 @@ const world = createWorld(createRandom(seed));
 const renderer = createRenderer(canvas);
 const audio = createAudio();
 // A handle for play-testing and debugging from the browser console.
-window.__emberclash = world;
-
-function runShot(name) {
-  const scene = stageShot(name, world, createRandom(seed));
-  let painted = 0;
-  function paint() {
-    renderer.draw(world.state, scene.screen, 1.2);
-    painted += 1;
-    if (painted < 2) requestAnimationFrame(paint);
-    else window.__shotReady = true;
-  }
-  requestAnimationFrame(paint);
-}
+window.__galember = world;
 
 function runGame() {
   const input = createInput(canvas);
@@ -119,5 +104,4 @@ function runGame() {
   requestAnimationFrame(frame);
 }
 
-if (shot) runShot(shot);
-else runGame();
+runGame();

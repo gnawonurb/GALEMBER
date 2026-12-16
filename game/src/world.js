@@ -58,7 +58,6 @@ export function createWorld(random) {
     state.timer = ROUND_TIME;
     state.hitstop = 0;
     state.winner = null;
-    state.camera = null;
     state.banner = `ROUND ${state.round}`;
   }
 
